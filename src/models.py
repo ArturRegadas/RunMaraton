@@ -6,10 +6,22 @@ import os
 app = Flask(__name__)
 
 
+# Render (e alguns outros provedores) fornecem a URL começando com
+# "postgres://", porém o SQLAlchemy exige "postgresql://". Normalizamos aqui.
+database_url = os.environ.get("DATABASE_URL", "sqlite:///maraton.db")
+if database_url.startswith("postgres://"):
+    database_url = database_url.replace("postgres://", "postgresql://", 1)
 
-app.config['SQLALCHEMY_DATABASE_URI'] = os.environ['DATABASE_URL']#url do db
-
+app.config['SQLALCHEMY_DATABASE_URI'] = database_url
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+
+# Com SQLite + múltiplas threads do gunicorn, uma escrita concorrente pode
+# falhar com "database is locked". O timeout faz a conexão aguardar o lock em
+# vez de estourar erro imediatamente.
+if database_url.startswith("sqlite"):
+    app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
+        "connect_args": {"timeout": 30},
+    }
 
 db = SQLAlchemy(app)
 

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-br" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#05070a" />
+    <title>{% block title %}runmaraton · juiz online ifsp{% endblock %}</title>
+
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}" />
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='favicon.svg') }}" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: { primary: "#f5b027", accent: "#33ff99" },
+            fontFamily: {
+              mono: ["JetBrains Mono", "ui-monospace", "monospace"],
+            },
+          },
+        },
+      };
+    </script>
+
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/app.css') }}"
+    />
+    {% block head %}{% endblock %}
+  </head>
+  <body>
+    {% block navbar %}
+    <nav class="termbar">
+      <div class="container-app termbar-inner">
+        <span class="term-dots" aria-hidden="true">
+          <i style="background:#ff5f56"></i><i style="background:#ffbd2e"></i><i style="background:#27c93f"></i>
+        </span>
+        <a href="/" class="term-prompt">
+          <span class="term-user">root@runmaraton</span><span class="term-sep">:</span><span class="term-path">~{% block term_path %}{% endblock %}</span><span class="term-dollar">$</span>
+          <span class="term-cmd">{% block term_cmd %}ls ./provas{% endblock %}</span>
+        </a>
+        <span class="termbar-right">
+          {% block nav_actions %}
+          {% if show_logout %}
+          <a href="/logout" class="term-link">logout</a>
+          {% endif %}
+          {% endblock %}
+        </span>
+      </div>
+    </nav>
+    {% endblock %}
+
+    <main class="container-app" style="padding-block: 1.75rem">
+      {% block content %}{% endblock %}
+    </main>
+
+    {% block scripts %}{% endblock %}
+  </body>
+</html>

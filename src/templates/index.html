@@ -1,58 +1,56 @@
-<!DOCTYPE html>
-<html lang="pt-br" class="dark">
-<head>
-  <meta charset="UTF-8" />
-  <title>Problemas - Juiz IFSP</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            easy: '#22c55e',
-            medium: '#facc15',
-            hard: '#ef4444'
-          }
-        }
-      }
-    }
-  </script>
-</head>
-<body class="bg-zinc-900 text-white p-8">
-  <div class="max-w-5xl mx-auto">
-    <div style="display: flex;">
-      <h1 class="text-3xl font-bold mb-6">Lista de {{"Provas" if case == "Questoes" else "Questoes"}}</h1>
-      <a class="text-1xl font-bold mb-6 underline" style="color:aqua; margin-left: 30px;" href="/logout">Sair da Sessão</a>
-    </div>
+{% extends "base.html" %}
 
-    <table class="w-full table-auto text-left bg-zinc-800 rounded-lg overflow-hidden shadow">
-      <thead class="bg-zinc-700 text-gray-300 text-sm uppercase">
-        <tr>
-          <th class="px-4 py-2">#</th>
-          <th class="px-4 py-2">TÍTULO</th>
-          <th class="px-4 py-2">{{case}}</th>
-        </tr>
-      </thead>
-      <tbody id="problem-table" class="text-sm divide-y divide-zinc-700">
-        <!-- preenchido por JS -->
-         {% for i in tests %}
-          <tr>
-            <td class="px-4 py-3">{{ loop.index }}</td>  {# loop.index é 1-based; loop.index0 seria 0-based #}
-            <td class="px-4 py-3">
-              <a href="/{{page}}/{{ i['id'] }}" class="text-blue-400 hover:underline">
-                {{ i['title'] }}
-              </a>
-            </td>
-            <td class="px-4 py-3 font-semibold">{{ i['questoes'] }}</td>
-          </tr>
-        {% endfor %}
+{% set show_logout = True %}
+{% set is_problem_list = (page == 'problem') %}
 
-      </tbody>
-    </table>
+{% block title %}
+  {{ "problemas" if is_problem_list else "provas" }} · runmaraton
+{% endblock %}
+
+{% block term_path %}{% if is_problem_list %}/provas{% endif %}{% endblock %}
+{% block term_cmd %}ls -la {% if is_problem_list %}./prova{% else %}./provas{% endif %}{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+  <div>
+    <h1 class="page-title">
+      {{ "problemas da prova" if is_problem_list else "provas disponíveis" }}
+    </h1>
+    <p class="page-subtitle">
+      {% if is_problem_list %}
+        total {{ tests|length }} — selecione um problema para abrir o enunciado.
+      {% else %}
+        total {{ tests|length }} — selecione uma prova para listar os problemas.
+      {% endif %}
+    </p>
   </div>
+  {% if is_problem_list %}
+  <a href="/" class="btn">cd ..</a>
+  {% endif %}
+</div>
 
-  <script>
-  </script>
-</body>
-</html>
+{% if tests %}
+<div class="item-list">
+  {% for i in tests %}
+  <a href="/{{ page }}/{{ i['id'] }}" class="item-row">
+    <span class="item-index">{{ "%02d"|format(loop.index) }}</span>
+    <span class="item-main">
+      <span class="item-title">{{ i['title'] }}</span>
+      <span class="item-code">{{ i['id'] }}</span>
+    </span>
+    {% if is_problem_list %}
+      {% if i['questoes'] == '✅' %}
+        <span class="badge badge-done">AC</span>
+      {% else %}
+        <span class="badge badge-todo">pendente</span>
+      {% endif %}
+    {% else %}
+      <span class="badge badge-todo">{{ i['questoes'] }} probs</span>
+    {% endif %}
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">diretório vazio.</div>
+{% endif %}
+{% endblock %}

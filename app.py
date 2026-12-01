@@ -52,48 +52,52 @@ def submit():
     problem = data["problem"]
     username = request.cookies.get("username")
     
-    status = RunSubimission(code, language, problem, username)
-    
+    status, failed_case, total_cases = RunSubimission(code, language, problem, username)
+
+    base = {"case": failed_case, "total": total_cases}
+
     if status == 0:
         addExerciceInDb(username, problem)
         users[username]["finalized"].add(problem)
-        return {"status": "ACCEPT", "color": "#00d062"}
-        
+        return {**base, "status": "ACCEPT", "color": "#00d062"}
+
     if status == 1:
-        return {"status": "COMPILATION ERROR", "color": "#e79907"}
+        return {**base, "status": "COMPILATION ERROR", "color": "#e79907"}
 
     if status in (2, 8):
-        return {"status": "RUNTIME ERROR", "color": "#00d9e0"}
-    
+        return {**base, "status": "RUNTIME ERROR", "color": "#00d9e0"}
+
     if status == 3:
-        return {"status": "TIMELIMIT", "color": "#004ec4"}
-    
+        return {**base, "status": "TIMELIMIT", "color": "#004ec4"}
+
     if status in (4, 6):
-        return {"status": "INTERNAL ERROR", "color": "#3B3B3B"}
-    
+        return {**base, "status": "INTERNAL ERROR", "color": "#3B3B3B"}
+
     if status == 5:
-        return {"status": "PARAMS ERROR", "color": "#3B3B3B"}
-    
+        return {**base, "status": "PARAMS ERROR", "color": "#3B3B3B"}
+
     if status == 7:
-        return {"status": "MEMORY LIMIT", "color": "#8A751A"}
+        return {**base, "status": "MEMORY LIMIT", "color": "#8A751A"}
 
     if status == 9:
         user_output, expected_output = diferenceOf(username)
         return {
+            **base,
             "status": "WRONG ANSWER",
             "color": "#DA1D1D",
             "user_output": user_output,
             "expected_output": expected_output
         }
-    
+
     if status == 10:
         user_output, expected_output = codesOf(username)
         return {
+            **base,
             "status": "PRESENTATION ERROR",
             "color": "#9BB602",
             "user_output": user_output,
             "expected_output": expected_output
-        }    
+        }
 
 
 @app.route("/seeDetails/<username>")
@@ -378,7 +382,7 @@ def import_problem(problem_zip, year, phase, tmp_dir):
 def import_problems():
     #try hack me -------------
     if not (verify_login() and request.cookies.get("username") == "adm"):
-        return jsonify({"error": "Unauthorized"}), 300
+        return jsonify({"error": "Unauthorized"}), 403
         
     if "file" not in request.files:
         return jsonify({"error": "Please upload a ZIP file."}), 400
@@ -433,4 +437,5 @@ def upload():
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000)
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port)

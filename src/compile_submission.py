@@ -4,9 +4,15 @@ from datetime import datetime
 
 def compileFile(user, code, lenguage, compile):
     current_path = os.getcwd()
-    BASE_DIR = os.path.join(current_path, "submissions")
-    EXE_DIR = os.path.join(BASE_DIR, "scripts")
-    BASE_DIR = os.path.join(BASE_DIR, "code")
+    SUBMISSIONS_DIR = os.path.join(current_path, "submissions")
+    EXE_DIR = os.path.join(SUBMISSIONS_DIR, "scripts")
+    BASE_DIR = os.path.join(SUBMISSIONS_DIR, "code")
+
+    # Garante que todas as pastas usadas pelo judge existam. "outputs" e "error"
+    # sao gravadas por compareWin.py / compareLin.py durante a execucao.
+    for folder in ("code", "scripts", "outputs", "error"):
+        os.makedirs(os.path.join(SUBMISSIONS_DIR, folder), exist_ok=True)
+
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
     name_fileCode = f"runOf_{user}_{lenguage}."
 

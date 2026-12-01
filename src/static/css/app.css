@@ -1,0 +1,802 @@
+/* ==========================================================================
+   RunMaraton - Juiz Online IFSP
+   Tema "terminal / CRT fosforescente". Monoespacado, cantos retos, prompt de
+   shell, output de console. Verde-fosforo + ambar sobre quase-preto.
+   ========================================================================== */
+
+:root {
+  --bg: #05070a;
+  --bg-2: #0a0e13;
+  --panel: #0c1116;
+  --panel-2: #10161d;
+  --line: #1b2530;
+  --line-2: #27333f;
+  --text: #c9d4cf;
+  --muted: #5f7067;
+  --green: #33ff99;
+  --green-dim: #1f9e63;
+  --amber: #f5b027;
+  --red: #ff5a52;
+  --blue: #4fc3ff;
+  --purple: #c08bff;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* scanlines CRT discretas sobre tudo */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, 0.22) 3px,
+    rgba(0, 0, 0, 0) 4px
+  );
+  opacity: 0.35;
+  mix-blend-mode: multiply;
+}
+
+a {
+  color: var(--green);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+::selection {
+  background: var(--green);
+  color: var(--bg);
+}
+
+/* --------------------------------------------------------------------------
+   Layout
+   -------------------------------------------------------------------------- */
+.container-app {
+  width: 100%;
+  max-width: 1180px;
+  margin-inline: auto;
+  padding-inline: clamp(0.85rem, 4vw, 2rem);
+}
+
+/* --------------------------------------------------------------------------
+   Barra superior = janela de terminal
+   -------------------------------------------------------------------------- */
+.termbar {
+  background: linear-gradient(var(--panel), var(--bg-2));
+  border-bottom: 1px solid var(--line-2);
+  box-shadow: 0 1px 0 rgba(51, 255, 153, 0.08);
+}
+
+.termbar-inner {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  height: 44px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.term-dots {
+  display: inline-flex;
+  gap: 0.4rem;
+  flex: none;
+}
+
+.term-dots i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.term-prompt {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.term-prompt:hover {
+  text-decoration: none;
+}
+
+.term-user {
+  color: var(--green);
+  font-weight: 700;
+}
+
+.term-sep {
+  color: var(--muted);
+}
+
+.term-path {
+  color: var(--blue);
+}
+
+.term-dollar {
+  color: var(--muted);
+  margin-right: 0.15rem;
+}
+
+.term-cmd {
+  color: var(--text);
+}
+
+.term-cmd::after {
+  content: "_";
+  color: var(--green);
+  animation: blink 1.05s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.termbar-right {
+  margin-left: auto;
+  flex: none;
+}
+
+.term-link {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.term-link::before {
+  content: "[";
+  color: var(--line-2);
+}
+
+.term-link::after {
+  content: "]";
+  color: var(--line-2);
+}
+
+.term-link:hover {
+  color: var(--red);
+  text-decoration: none;
+}
+
+/* --------------------------------------------------------------------------
+   Janela / painel genérico (moldura de terminal)
+   -------------------------------------------------------------------------- */
+.card,
+.surface {
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+}
+
+.window {
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.window-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 0.75rem;
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.window-bar .term-dots i {
+  width: 9px;
+  height: 9px;
+}
+
+.window-body {
+  padding: 1rem;
+}
+
+/* --------------------------------------------------------------------------
+   Prompt de cabecalho de pagina
+   -------------------------------------------------------------------------- */
+.shell-line {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.shell-line .p {
+  color: var(--green);
+}
+
+.shell-line .c {
+  color: var(--text);
+}
+
+.page-title {
+  font-size: clamp(1.1rem, 2.4vw, 1.45rem);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  margin: 0.35rem 0 0;
+  color: var(--text);
+}
+
+.page-title::before {
+  content: "# ";
+  color: var(--green-dim);
+}
+
+.page-subtitle {
+  color: var(--muted);
+  margin-top: 0.2rem;
+  font-size: 0.85rem;
+}
+
+.page-subtitle::before {
+  content: "// ";
+  color: var(--line-2);
+}
+
+/* --------------------------------------------------------------------------
+   Botoes
+   -------------------------------------------------------------------------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 1px solid var(--line-2);
+  border-radius: 3px;
+  padding: 0.5rem 0.9rem;
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+  background: var(--panel-2);
+  color: var(--text);
+}
+
+.btn::before {
+  content: "$ ";
+  color: var(--muted);
+}
+
+.btn:hover {
+  border-color: var(--green-dim);
+  color: var(--green);
+  text-decoration: none;
+}
+
+.btn-primary {
+  background: transparent;
+  border-color: var(--green-dim);
+  color: var(--green);
+}
+
+.btn-primary:hover {
+  background: rgba(51, 255, 153, 0.1);
+  box-shadow: 0 0 0 1px var(--green-dim), 0 0 18px rgba(51, 255, 153, 0.18);
+}
+
+.btn[disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* --------------------------------------------------------------------------
+   Campos de formulario
+   -------------------------------------------------------------------------- */
+.field-label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.field-label::before {
+  content: "> ";
+  color: var(--green-dim);
+}
+
+.input {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--line-2);
+  border-radius: 3px;
+  padding: 0.55rem 0.7rem;
+  color: var(--green);
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  caret-color: var(--green);
+}
+
+.input::placeholder {
+  color: #40504a;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--green-dim);
+  box-shadow: 0 0 0 1px var(--green-dim);
+}
+
+select.input {
+  color: var(--text);
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f7067' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.55rem center;
+  background-size: 1rem;
+  padding-right: 2.1rem;
+}
+
+/* --------------------------------------------------------------------------
+   Alertas (como stderr)
+   -------------------------------------------------------------------------- */
+.alert {
+  border-radius: 3px;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.83rem;
+  border: 1px solid transparent;
+}
+
+.alert::before {
+  font-weight: 700;
+  margin-right: 0.4rem;
+}
+
+.alert-error {
+  background: rgba(255, 90, 82, 0.08);
+  border-color: rgba(255, 90, 82, 0.4);
+  color: #ff9d97;
+}
+
+.alert-error::before {
+  content: "[ERR]";
+  color: var(--red);
+}
+
+.alert-info {
+  background: rgba(79, 195, 255, 0.07);
+  border-color: rgba(79, 195, 255, 0.3);
+  color: #a9ddff;
+}
+
+.alert-info::before {
+  content: "[INFO]";
+  color: var(--blue);
+}
+
+/* --------------------------------------------------------------------------
+   Badges
+   -------------------------------------------------------------------------- */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 3px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border: 1px solid var(--line-2);
+  color: var(--muted);
+}
+
+.badge-done {
+  color: var(--green);
+  border-color: var(--green-dim);
+  background: rgba(51, 255, 153, 0.08);
+}
+
+.badge-done::before {
+  content: "[x] ";
+}
+
+.badge-todo::before {
+  content: "[ ] ";
+}
+
+/* --------------------------------------------------------------------------
+   Lista de provas / problemas (como output de `ls`)
+   -------------------------------------------------------------------------- */
+.item-list {
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--panel);
+}
+
+.item-row {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.6rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+}
+
+.item-row:last-child {
+  border-bottom: none;
+}
+
+.item-row:hover {
+  background: var(--panel-2);
+  text-decoration: none;
+}
+
+.item-row:hover .item-title {
+  color: var(--green);
+}
+
+.item-index {
+  flex: none;
+  width: 2.4rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.item-index::before {
+  content: "./";
+  color: var(--line-2);
+}
+
+.item-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.item-title {
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.item-code {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+/* --------------------------------------------------------------------------
+   Workspace do problema
+   -------------------------------------------------------------------------- */
+/* Pagina do problema: ocupa a viewport abaixo da termbar; o workspace
+   preenche a altura restante e as colunas rolam internamente (nao a pagina). */
+.prob-page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  /* 44px termbar + 2x 1.75rem de padding do <main> */
+  height: calc(100vh - 44px - 3.5rem);
+  min-height: 460px;
+}
+
+.prob-header {
+  flex: none;
+}
+
+.workspace {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 0.9rem;
+  align-items: stretch;
+}
+
+/* coluna do PDF: janela ocupa a altura toda da coluna */
+.workspace .window.pdf-col {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.pdf-frame {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border: none;
+  background: #fff;
+  display: block;
+}
+
+/* coluna direita: editor (flexivel) + botao + console (altura fixa) */
+.editor-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-height: 0;
+}
+
+.editor-col .window.editor-wrap {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 160px;
+}
+
+#editor {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.editor-col .console {
+  flex: none;
+  height: 30vh;
+  min-height: 160px;
+  display: flex;
+  flex-direction: column;
+}
+
+.editor-col .console .console-body {
+  flex: 1;
+  max-height: none;
+}
+
+@media (max-width: 1024px) {
+  .prob-page {
+    height: auto;
+    min-height: 0;
+  }
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workspace .window.pdf-col {
+    height: 70vh;
+  }
+  .editor-col .window.editor-wrap {
+    height: 46vh;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Console de veredito (output de execucao)
+   -------------------------------------------------------------------------- */
+.console {
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+  background: #04060a;
+  overflow: hidden;
+}
+
+.console-body {
+  padding: 0.85rem 0.95rem;
+  font-size: 0.85rem;
+  max-height: 44vh;
+  overflow: auto;
+}
+
+.console-line {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.console-line .prompt {
+  color: var(--green-dim);
+}
+
+.console-muted {
+  color: var(--muted);
+}
+
+/* linha de veredito grande */
+.verdict-line {
+  margin-top: 0.4rem;
+  font-weight: 800;
+  font-size: 1.05rem;
+  letter-spacing: 0.03em;
+}
+
+.verdict-line.blink::after {
+  content: "_";
+  animation: blink 1s steps(1) infinite;
+}
+
+.v-ok   { color: var(--green); text-shadow: 0 0 12px rgba(51, 255, 153, 0.5); }
+.v-wa   { color: var(--red); }
+.v-pe   { color: var(--amber); }
+.v-ce   { color: #ff8a80; }
+.v-re   { color: #ff9f66; }
+.v-tle  { color: var(--blue); }
+.v-mle  { color: var(--purple); }
+.v-int  { color: var(--muted); }
+
+/* diff de saidas */
+.diff-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7rem;
+  margin-top: 0.7rem;
+}
+
+@media (max-width: 640px) {
+  .diff-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.diff-box h5 {
+  margin: 0 0 0.3rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.diff-box pre {
+  margin: 0;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--bg);
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 170px;
+  overflow: auto;
+}
+
+.diff-box.got pre   { color: #ff9d97; border-color: rgba(255,90,82,0.3); }
+.diff-box.want pre  { color: var(--green); border-color: rgba(51,255,153,0.25); }
+
+.hint {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.hint::before {
+  content: "# ";
+}
+
+/* --------------------------------------------------------------------------
+   Overlay de carregamento (processo rodando)
+   -------------------------------------------------------------------------- */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(5, 7, 10, 0.86);
+}
+
+.overlay[hidden] {
+  display: none;
+}
+
+.overlay-box {
+  font-size: 0.95rem;
+  color: var(--green);
+}
+
+.overlay-box .dots::after {
+  content: "";
+  animation: dots 1.2s steps(4) infinite;
+}
+
+@keyframes dots {
+  0%   { content: ""; }
+  25%  { content: "."; }
+  50%  { content: ".."; }
+  75%  { content: "..."; }
+}
+
+/* --------------------------------------------------------------------------
+   Phosphor flash on the console after a verdict
+   -------------------------------------------------------------------------- */
+.console.flash-ok {
+  animation: flash-ok 0.75s ease-out;
+}
+
+.console.flash-err {
+  animation: flash-err 0.55s ease-out;
+}
+
+@keyframes flash-ok {
+  0% {
+    box-shadow: inset 0 0 0 1px var(--line-2);
+    background: #04060a;
+  }
+  25% {
+    box-shadow: inset 0 0 60px rgba(51, 255, 153, 0.35), inset 0 0 0 1px var(--green);
+    background: #06140d;
+  }
+  100% {
+    box-shadow: inset 0 0 0 1px var(--line-2);
+    background: #04060a;
+  }
+}
+
+@keyframes flash-err {
+  0% {
+    box-shadow: inset 0 0 0 1px var(--line-2);
+    background: #04060a;
+  }
+  22% {
+    box-shadow: inset 0 0 44px rgba(255, 90, 82, 0.28), inset 0 0 0 1px var(--red);
+    background: #140707;
+  }
+  100% {
+    box-shadow: inset 0 0 0 1px var(--line-2);
+    background: #04060a;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Confetti (returns on ACCEPT, from the screen sides)
+   -------------------------------------------------------------------------- */
+.confetti {
+  position: fixed;
+  width: 9px;
+  height: 9px;
+  opacity: 0.95;
+  z-index: 110;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* --------------------------------------------------------------------------
+   Utilitarios
+   -------------------------------------------------------------------------- */
+.empty-state {
+  text-align: center;
+  padding: 2.2rem 1rem;
+  color: var(--muted);
+  border: 1px dashed var(--line-2);
+  border-radius: 4px;
+}
+
+.empty-state::before {
+  content: "$ ls -> ";
+  color: var(--green-dim);
+}
+
+/* --------------------------------------------------------------------------
+   ASCII art do login — escala para caber sem cortar
+   -------------------------------------------------------------------------- */
+.ascii-logo {
+  margin: 0 0 1.1rem;
+  color: var(--green);
+  line-height: 1.2;
+  white-space: pre;
+  overflow: hidden;
+  /* ~60 colunas: encolhe conforme a largura da janela de login.
+     teto em 0.6rem garante caber nos ~400px do card. */
+  font-size: clamp(0.28rem, 1.7vw, 0.6rem);
+  text-shadow: 0 0 10px rgba(51, 255, 153, 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .term-cmd::after,
+  .verdict-line.blink::after,
+  .overlay-box .dots::after {
+    animation: none;
+  }
+}

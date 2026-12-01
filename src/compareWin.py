@@ -21,10 +21,10 @@ PRESENTATION_ERROR = 10
 
 
 def normalize_text(text):
-    # Remove espaços extras, quebras de linha, tabulações, trailing spaces
-    lines = text.strip().split(r"\n")
+    # Remove espaços extras, quebras de linha, tabulações e trailing spaces
+    lines = text.strip().splitlines()
     normalized_lines = [' '.join(line.strip().split()) for line in lines]  # remove espaços extras entre palavras
-    return ''.join(normalized_lines)
+    return '\n'.join(normalized_lines)
 def build_command(executable):
     if executable.endswith('.py'):
         return [sys.executable, executable]
@@ -93,7 +93,6 @@ def run_with_limits_windows(
                 with open(user_output_path+".txt", 'wb') as f_out:
                     f_out.write(stdout)
 
-        # Verificação da saída final
         with open(user_output_path+".txt" ,'r', encoding='utf-8', errors='ignore') as uo, \
              open(output_file, 'r', encoding='utf-8', errors='ignore') as exp:
             user_out = uo.read()
@@ -101,14 +100,16 @@ def run_with_limits_windows(
 
             if user_out == expected_out:
                 return OK
+
+            error_path = os.path.join(os.getcwd(), "submissions", "error", username+".txt")
+            with open(error_path, "w", encoding="utf-8") as file:
+                file.write(expected_out)
+
             if normalize_text(user_out) == normalize_text(expected_out):
                 return PRESENTATION_ERROR
-            with open(os.path.join(os.getcwd(), "submissions", "error",username+".txt"), "w") as file:
-                file.write(expected_out)
             return WRONG_ANSWER
 
-    except Exception as e:
-        # Você pode querer logar e para debug: print(str(e))
+    except Exception:
         return INTERNAL_ERROR
 
 

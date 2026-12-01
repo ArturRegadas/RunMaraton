@@ -1,0 +1,35 @@
+# Blueprint de deploy para o Render (https://render.com) usando SQLite.
+#
+# Como usar:
+#   1. Faça push deste repositório para o GitHub/GitLab.
+#   2. No Render: New > Blueprint e aponte para este repositório.
+#
+# Persistência: o banco SQLite é gravado em /data/maraton.db, dentro de um
+# disco persistente (Render Disk). Sem o disco, o SQLite seria recriado vazio a
+# cada deploy/reinício, pois o filesystem do container é efêmero.
+#
+# IMPORTANTE: disco persistente é recurso de plano pago. O plano "starter"
+# abaixo suporta disco; o plano "free" NÃO. Se usar "free", remova a seção
+# "disk" e aceite que os dados zeram a cada reinício.
+#
+# O serviço roda via Docker (necessário para ter gcc/g++/python3 em runtime,
+# usados para compilar e executar as submissões).
+
+services:
+  - type: web
+    name: runmaraton-web
+    runtime: docker
+    dockerfilePath: ./dockerfile
+    plan: starter
+    healthCheckPath: /
+    autoDeploy: true
+    disk:
+      name: runmaraton-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      # 4 barras = caminho absoluto /data/maraton.db (no disco persistente).
+      - key: DATABASE_URL
+        value: sqlite:////data/maraton.db
+      - key: PYTHONUNBUFFERED
+        value: "1"

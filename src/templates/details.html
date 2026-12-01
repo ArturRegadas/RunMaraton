@@ -1,64 +1,33 @@
-<!DOCTYPE html>
-<html lang="pt-br" class="dark">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Detalhes</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      tailwind.config = {
-        darkMode: 'class',
-        theme: {
-          extend: {
-            colors: {
-              primary: '#1A1A1A',
-              accent: '#F59E0B',
-            },
-          },
-        },
-      };
-    </script>
-    <style>
-      html, body {
-        height: 100%;
-        margin: 0;
-      }
-      #editor {
-        height: 400px;
-        width: 100%;
-      }
-    </style>
-    <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.44.0/min/vs/loader.js"></script>
-  </head>
-  <body class="bg-gray-100 dark:bg-zinc-900 text-gray-900 dark:text-white">
-    <div class="max-w-7xl mx-auto p-4">
-      <header class="flex items-center justify-between mb-6">
-        <h1 class="text-2xl font-bold">Juiz IFSP</h1>
-      </header>
+{% extends "base.html" %}
 
-      
-          <div class="bg-zinc-100 dark:bg-zinc-800 p-4 rounded shadow">
-            <div style="display: flex;">
-              <h3 class="font-semibold mb-2" style="display: flex;margin-right: 30px;">Resultado </h3><h3 class="font-semibold mb-2" id="answer"></h3>
-            </div>
-            <div>
-              <!-- Saída do Usuário -->
-              <div style="margin-bottom: 50px;" class="flex-1 bg-zinc-200 dark:bg-zinc-700 p-3 rounded">
-                <h4 class="text-red-500 font-medium mb-1"></h4>
-                <pre id="user-output" class="text-sm whitespace-pre-wrap break-words text-red-400">{{user_submission}}</pre>
-              </div>
-              <!-- Saída Esperada -->
-              <div  class="flex-1 bg-zinc-200 dark:bg-zinc-700 p-3 rounded">
-                <h4 class="text-green-500 font-medium mb-1"></h4>
-                <pre id="expected-output" class="text-sm whitespace-pre-wrap break-words text-green-400">{{expected_submission}}</pre>
-              </div>
-            </div>
-          </div>
+{% block title %}diff · runmaraton{% endblock %}
+{% block term_cmd %}diff user.out expected.out{% endblock %}
 
+{% block content %}
+<div class="mb-5">
+  <h1 class="page-title">diff da submissão</h1>
+  <p class="page-subtitle">comparação completa entre sua saída e a esperada.</p>
+</div>
 
-        </section>
+<div class="window">
+  <div class="window-bar">
+    <span class="term-dots"><i style="background:#ff5f56"></i><i style="background:#ffbd2e"></i><i style="background:#27c93f"></i></span>
+    <span>diff --full</span>
+  </div>
+  <div class="window-body">
+    <div class="diff-grid">
+      <div class="diff-box got">
+        <h5>// sua saída</h5>
+        <pre id="user-output">{{ user_submission }}</pre>
+      </div>
+      <div class="diff-box want">
+        <h5>// saída esperada</h5>
+        <pre id="expected-output">{{ expected_submission }}</pre>
       </div>
     </div>
-
-  </body>
-</html>
+    <div style="margin-top:1.1rem">
+      <a href="javascript:window.close()" class="btn">exit</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

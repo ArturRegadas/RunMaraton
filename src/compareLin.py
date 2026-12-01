@@ -22,9 +22,9 @@ PRESENTATION_ERROR = 10
 
 
 def normalize_text(text):
-    lines = text.strip().split(r"\n")
-    normalized_lines = [' '.join(line.strip().split()) for line in lines] 
-    return ''.join(normalized_lines)
+    lines = text.strip().splitlines()
+    normalized_lines = [' '.join(line.strip().split()) for line in lines]
+    return '\n'.join(normalized_lines)
 
 def build_command(executable):
     if executable.endswith('.py'):
@@ -96,10 +96,13 @@ def run_with_limits_linux(
 
             if user_out == expected_out:
                 return OK
+
+            error_path = os.path.join(os.getcwd(), "submissions", "error", username+".txt")
+            with open(error_path, "w", encoding="utf-8") as file:
+                file.write(expected_out)
+
             if normalize_text(user_out) == normalize_text(expected_out):
                 return PRESENTATION_ERROR
-            with open(os.path.join(os.getcwd(), "submissions", "error",username+".txt" ), "w") as file:
-                file.write(expected_out)
             return WRONG_ANSWER
 
     except Exception as e:

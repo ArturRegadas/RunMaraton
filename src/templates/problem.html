@@ -1,274 +1,338 @@
-<!DOCTYPE html>
-<html lang="pt-br" class="dark">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{{problemId}}</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      tailwind.config = {
-        darkMode: 'class',
-        theme: {
-          extend: {
-            colors: {
-              primary: '#1A1A1A',
-              accent: '#F59E0B',
-            },
-          },
-        },
-      };
-    </script>
-    <style>
-      html, body {
-        height: 100%;
-        margin: 0;
-      }
-      #editor {
-        height: 400px;
-        width: 100%;
-      }
+{% extends "base.html" %}
 
-      .confetti {
-        position: fixed;
-        width: 10px;
-        height: 10px;
-        background-color: #fce18a;
-        opacity: 0.9;
-        z-index: 9999;
-        pointer-events: none;
-        will-change: transform, opacity;
-        border-radius: 3px;
-      }
-    </style>
-    <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.44.0/min/vs/loader.js"></script>
-  </head>
-  <body class="bg-gray-100 dark:bg-zinc-900 text-gray-900 dark:text-white">
-    <div class="max-w-7xl mx-auto p-4">
-      <header class="flex items-center justify-between mb-6">
-        <div style="display: flex;">
-          <h1 class="text-2xl font-bold" id="problemH1">{{problemId}}</h1>
-          <h1 class="text-1xl font-bold">{{name_problem}}</h1>
-        </div>
-        <h1 style="color:#00d062;">{{ended}}</h1>
-        <select id="language-select"
-              class="px-3 py-2 rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-gray-900 dark:text-white"
-              style="height: 40px; font-size: 15px;">
-              <option value="c">C</option>
-              <option value="cpp" selected>C++</option>
-              <option value="python">Python</option>
-            </select>
-      </header>
+{% set show_logout = True %}
 
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <!-- Descrição do problema -->
-        <iframe
-          class="lg:col-span-1 bg-white dark:bg-zinc-800 rounded-xl p-4 shadow"
-          src="{{ url_for('static', filename=filePdf) }}"
-          width="100%"
-          height="555px"
-          style="margin: 0px; border-radius: 4px; border: none; width: 590px;"
-        ></iframe>
+{% block title %}{{ problemId }} · {{ name_problem }}{% endblock %}
+{% block term_path %}/provas/{{ problemId }}{% endblock %}
+{% block term_cmd %}vim {{ problemId }}.{c,cpp,py}{% endblock %}
 
-        <!-- Editor + Console -->
-        <section class="lg:col-span-2 flex flex-col gap-4" style="margin-left: 200px;height: 535px;">
-          <!-- ComboBox de linguagem -->
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.44.0/min/vs/loader.js"></script>
+{% endblock %}
 
-          <!-- Editor de código -->
-          <div id="editor" class="rounded border border-zinc-300 dark:border-zinc-700"
-            style="padding: 10px; background-color: #1e1e1e;"></div>
-
-          <!-- Botão Submeter -->
-           <div style="display: flex ;">
-
-             <button style="margin-right: 30px;" onclick="submitCode()" class="self-start bg-accent text-white px-6 py-2 rounded hover:bg-yellow-500">
-               Submeter
-              </button>
-              <a href="/seeDetails/{{username}}" target="_blank" rel="noopener noreferrer" id="see_details"></a>
-              
-            </div>
-          <!-- Área de saída -->
-          <!-- Área de saída -->
-          <div class="bg-zinc-100 dark:bg-zinc-800 p-4 rounded shadow">
-            <div style="display: flex;">
-              <h3 class="font-semibold mb-2" style="display: flex;margin-right: 30px;">Resultado: </h3><h3 class="font-semibold mb-2" id="answer"></h3>
-            </div>
-            <div class="flex flex-col lg:flex-row gap-4">
-              <!-- Saída do Usuário -->
-              <div class="flex-1 bg-zinc-200 dark:bg-zinc-700 p-3 rounded">
-                <h4 class="text-red-500 font-medium mb-1"></h4>
-                <pre id="user-output" class="text-sm whitespace-pre-wrap break-words text-red-400">Sem submissão</pre>
-              </div>
-              <!-- Saída Esperada -->
-              <div class="flex-1 bg-zinc-200 dark:bg-zinc-700 p-3 rounded">
-                <h4 class="text-green-500 font-medium mb-1"></h4>
-                <pre id="expected-output" class="text-sm whitespace-pre-wrap break-words text-green-400">Sem submissão</pre>
-              </div>
-            </div>
-          </div>
-
-
-        </section>
-      </div>
+{% block content %}
+<div class="prob-page">
+<div class="prob-header flex flex-wrap items-center justify-between gap-4">
+  <div>
+    <div class="flex items-center gap-3">
+      <span id="problemH1" class="item-code" style="font-size: 0.85rem">{{ problemId }}</span>
+      {% if ended %}<span class="badge badge-done">resolvido</span>{% endif %}
     </div>
+    <h1 class="page-title">{{ name_problem }}</h1>
+  </div>
 
-    <script>
-
-      // Carregando Monaco
-      require.config({ paths: { vs: "https://cdn.jsdelivr.net/npm/monaco-editor@0.44.0/min/vs" } });
-
-      require(["vs/editor/editor.main"], function () {
-        const langSelect = document.getElementById("language-select");
-        const initialLang = langSelect.value;
-
-        window.editor = monaco.editor.create(document.getElementById("editor"), {
-          value: getDefaultTemplate(initialLang),
-          language: initialLang,
-          theme: "vs-dark",
-          automaticLayout: true,
-        });
-
-        langSelect.addEventListener("change", function () {
-          const newLang = this.value;
-          const model = editor.getModel();
-          monaco.editor.setModelLanguage(model, newLang);
-          editor.setValue(getDefaultTemplate(newLang));
-        });
-      });
-
-      // Código padrão por linguagem
-      function getDefaultTemplate(lang) {
-        switch (lang) {
-          case "c":
-            return `#include <stdio.h>\n\nint main() {\n    //digite seu codigo aqui\n\n    return 0;\n}`;
-          case "cpp":
-            return `#include <iostream>\nusing namespace std;\n\nint main() {\n    //digite seu codigo aqui\n\n    return 0;\n}`;
-          case "python":
-            return `# Digite seu código aqui\n`;
-          default:
-            return "";
-        }
-      }
-  
-        function submitCode() {
-          const code = editor.getValue();
-          const language = document.getElementById("language-select").value;
-
-          const url = '/submit';
-          const dados = {
-            code: code,
-            language: language,
-            problem: document.getElementById("problemH1").innerHTML
-
-          };
-
-          // Mostrar overlay
-          document.getElementById("loading-overlay").classList.remove("hidden");
-
-          fetch(url, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(dados)
-          })
-          .then(response => response.json())
-          .then(data => {
-            const answer = document.getElementById("answer");
-            answer.textContent = data.status;
-            answer.style.color = data.color;
-            document.getElementById("see_details").className ="";
-            document.getElementById("see_details").innerHTML="";
-            document.getElementById("user-output").textContent = "";
-            document.getElementById("expected-output").textContent = "";
-            if(data.status == "WRONG ANSWER" || data.status == "PRESENTATION ERROR"){
-              document.getElementById("see_details").className ="self-start bg-accent text-white px-6 py-2 rounded hover:bg-yellow-500"
-              document.getElementById("see_details").innerHTML="Ver Detalhes"
-              document.getElementById("user-output").textContent = data.user_output;
-              document.getElementById("expected-output").textContent = data.expected_output;
-            }
-            else if (data.status=="ACCEPT"){
-              createConfetti()
-              createConfetti()
-              createConfetti()
-              createConfetti()
-            }
-          })
-          .catch(err => {
-            document.getElementById("see_details").className ="";
-            document.getElementById("see_details").innerHTML="";
-            document.getElementById("user-output").textContent = "Erro ao submeter.";
-            document.getElementById("expected-output").textContent = "";
-            console.error(err);
-          })
-          .finally(() => {
-            // Esconder overlay
-            setTimeout(() => {
-              document.getElementById("loading-overlay").classList.add("hidden");
-            }, 800); // atraso para deixar mais suave
-          });
-        }
-
-        function createConfetti() {
-          const colors = ['#fce18a', '#ff726d', '#b48def', '#f4306d', '#3d94f6'];
-          const count = 30;
-          const vw = window.innerWidth;
-          const vh = window.innerHeight;
-
-          for(let i = 0; i < count; i++) {
-            const confetti = document.createElement('div');
-            confetti.classList.add('confetti');
-            confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
-
-            // Escolhe lado aleatório: 0 = esquerda, 1 = direita
-            const side = Math.random() < 0.5 ? 'left' : 'right';
-            const startTop = Math.random() * vh * 0.8 + vh * 0.1; // de 10% até 90% da altura
-
-            // Posiciona confete na lateral
-            confetti.style.top = `${startTop}px`;
-            confetti.style[side] = '0px';
-
-            document.body.appendChild(confetti);
-
-            // Distância que o confete vai se mover para dentro da tela (horizontal)
-            const horizontalMove = (side === 'left' ? 1 : -1) * (50 + Math.random() * 150);
-
-            // Distância que o confete vai cair (vertical)
-            const verticalMove = 150 + Math.random() * 300;
-
-            // Tempo da animação
-            const animationDuration = 2500 + Math.random() * 1500;
-
-            confetti.animate([
-              { transform: 'translate(0, 0) rotate(0deg)', opacity: 1 },
-              { 
-                transform: `translate(${horizontalMove}px, ${verticalMove}px) rotate(${Math.random() * 360}deg)`,
-                opacity: 0
-              }
-            ], {
-              duration: animationDuration,
-              easing: 'ease-out',
-              fill: 'forwards'
-            });
-
-            setTimeout(() => {
-              confetti.remove();
-            }, animationDuration);
-          }
-        }
-
-
-
-    </script>
-  </body>
-  <!-- Tela de Carregamento -->
-<div id="loading-overlay" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
-  <div class="flex flex-col items-center">
-    <svg class="animate-spin h-10 w-10 text-yellow-400 mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-    </svg>
-    <span class="text-white text-lg font-semibold">Analisando código...</span>
+  <div class="flex items-center gap-2">
+    <label for="language-select" class="field-label" style="margin: 0">lang</label>
+    <select id="language-select" class="input" style="width: auto; min-width: 120px">
+      <option value="c">c</option>
+      <option value="cpp" selected>cpp</option>
+      <option value="python">python</option>
+    </select>
   </div>
 </div>
 
-</html>
+<div class="workspace">
+  <!-- Enunciado (PDF) -->
+  <section class="window pdf-col">
+    <div class="window-bar">
+      <span class="term-dots"><i style="background:#ff5f56"></i><i style="background:#ffbd2e"></i><i style="background:#27c93f"></i></span>
+      <span>cat {{ problemId }}.pdf</span>
+    </div>
+    <iframe
+      class="pdf-frame"
+      src="{{ url_for('static', filename=filePdf) }}"
+      title="Enunciado do problema {{ problemId }}"
+    ></iframe>
+  </section>
+
+  <!-- Editor + console -->
+  <section class="editor-col">
+    <div class="window editor-wrap">
+      <div class="window-bar">
+        <span class="term-dots"><i style="background:#ff5f56"></i><i style="background:#ffbd2e"></i><i style="background:#27c93f"></i></span>
+        <span id="editor-filename">solution.cpp</span>
+        <span style="margin-left:auto" class="hint" id="shortcut-hint">ctrl+enter = run</span>
+      </div>
+      <div id="editor"></div>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <button onclick="submitCode()" class="btn btn-primary" id="submit-btn">./submit</button>
+      <a href="/seeDetails/{{ username }}" target="_blank" rel="noopener noreferrer" id="see_details"></a>
+    </div>
+
+    <!-- Console de veredito -->
+    <div class="console">
+      <div class="window-bar">
+        <span class="term-dots"><i style="background:#ff5f56"></i><i style="background:#ffbd2e"></i><i style="background:#27c93f"></i></span>
+        <span>judge — output</span>
+      </div>
+      <div class="console-body" id="console">
+        <div class="console-line console-muted"><span class="prompt">judge@runmaraton:~$</span> aguardando submissão...</div>
+      </div>
+    </div>
+  </section>
+</div>
+</div>
+
+<!-- Overlay de execução -->
+<div id="loading-overlay" class="overlay" hidden>
+  <div class="overlay-box">
+    <span class="prompt" style="color:var(--green-dim)">judge@runmaraton:~$</span>
+    ./run --judge <span class="dots"></span>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  require.config({
+    paths: { vs: "https://cdn.jsdelivr.net/npm/monaco-editor@0.44.0/min/vs" },
+  });
+
+  const FILE_EXT = { c: "c", cpp: "cpp", python: "py" };
+
+  require(["vs/editor/editor.main"], function () {
+    const langSelect = document.getElementById("language-select");
+    const initialLang = langSelect.value;
+
+    window.editor = monaco.editor.create(document.getElementById("editor"), {
+      value: getDefaultTemplate(initialLang),
+      language: initialLang,
+      theme: "vs-dark",
+      automaticLayout: true,
+      minimap: { enabled: false },
+      fontSize: 14,
+      fontFamily: "JetBrains Mono, monospace",
+      scrollBeyondLastLine: false,
+      padding: { top: 10 },
+    });
+
+    langSelect.addEventListener("change", function () {
+      const newLang = this.value;
+      monaco.editor.setModelLanguage(editor.getModel(), newLang);
+      editor.setValue(getDefaultTemplate(newLang));
+      document.getElementById("editor-filename").textContent =
+        "solution." + (FILE_EXT[newLang] || "txt");
+    });
+  });
+
+  function getDefaultTemplate(lang) {
+    switch (lang) {
+      case "c":
+        return `#include <stdio.h>\n\nint main() {\n    // write your code here\n\n    return 0;\n}`;
+      case "cpp":
+        return `#include <iostream>\nusing namespace std;\n\nint main() {\n    // write your code here\n\n    return 0;\n}`;
+      case "python":
+        return `# write your code here\n`;
+      default:
+        return "";
+    }
+  }
+
+  const VERDICTS = {
+    "ACCEPT":             { cls: "v-ok",  tag: "PASS", label: "ACCEPTED",            note: "all test cases passed.",            pass: true },
+    "WRONG ANSWER":       { cls: "v-wa",  tag: "FAIL", label: "WRONG_ANSWER",        note: "output differs from expected.",     pass: false },
+    "PRESENTATION ERROR": { cls: "v-pe",  tag: "WARN", label: "PRESENTATION_ERROR",  note: "right content, wrong formatting.",  pass: false },
+    "COMPILATION ERROR":  { cls: "v-ce",  tag: "FAIL", label: "COMPILATION_ERROR",   note: "the code did not compile.",         pass: false, noRun: true },
+    "RUNTIME ERROR":      { cls: "v-re",  tag: "FAIL", label: "RUNTIME_ERROR",       note: "the program crashed at runtime.",   pass: false },
+    "TIMELIMIT":          { cls: "v-tle", tag: "FAIL", label: "TIME_LIMIT_EXCEEDED", note: "exceeded the time limit.",          pass: false },
+    "MEMORY LIMIT":       { cls: "v-mle", tag: "FAIL", label: "MEMORY_LIMIT",        note: "exceeded the memory limit.",        pass: false },
+    "INTERNAL ERROR":     { cls: "v-int", tag: "----", label: "INTERNAL_ERROR",      note: "judge error, please try again.",    pass: false, noRun: true },
+    "PARAMS ERROR":       { cls: "v-int", tag: "----", label: "PARAMS_ERROR",        note: "invalid submission.",               pass: false, noRun: true },
+  };
+
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const consoleEl = document.getElementById("console");
+  const detailsEl = document.getElementById("see_details");
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function printLine(html, cls) {
+    const div = document.createElement("div");
+    div.className = "console-line" + (cls ? " " + cls : "");
+    div.innerHTML = html;
+    consoleEl.appendChild(div);
+    consoleEl.scrollTop = consoleEl.scrollHeight;
+    return div;
+  }
+
+  function progressBar(ratio, cls) {
+    const filled = Math.round(ratio * 20);
+    const bar = "#".repeat(filled) + "-".repeat(20 - filled);
+    return (
+      '<span class="console-muted">judging [</span><span class="' + cls + '">' +
+      bar + '</span><span class="console-muted">] ' + Math.round(ratio * 100) + "%</span>"
+    );
+  }
+
+  function renderVerdict(data) {
+    const status = data.status;
+    const v = VERDICTS[status] || { cls: "v-int", tag: "----", label: status, note: "", pass: false, noRun: true };
+    const lang = document.getElementById("language-select").value;
+
+    const total = Math.max(0, parseInt(data.total, 10) || 0);
+    const failed = Math.max(0, parseInt(data.case, 10) || 0);
+    const stop = v.pass ? total : failed;
+
+    consoleEl.innerHTML = "";
+    detailsEl.className = "";
+    detailsEl.textContent = "";
+
+    printLine('<span class="prompt">judge@runmaraton:~$</span> ./run --judge --lang=' + lang, "console-muted");
+
+    if (v.noRun || total <= 0 || stop <= 0) {
+      finishVerdict(v, status, data, total, failed);
+      return;
+    }
+
+    if (reduceMotion) {
+      for (let i = 1; i <= stop; i++) {
+        const ok = v.pass || i < stop;
+        printLine(
+          '<span class="' + (ok ? "v-ok" : v.cls) + '">[' + (ok ? "PASS" : v.tag) +
+          ']</span> <span class="console-muted">test ' + i + "/" + total + "</span>"
+        );
+      }
+      finishVerdict(v, status, data, total, failed);
+      return;
+    }
+
+    const barLine = printLine(progressBar(0, v.cls), "console-muted");
+    let i = 0;
+
+    const step = () => {
+      i++;
+      const failing = !v.pass && i === stop;
+      printLine(
+        '<span class="' + (failing ? v.cls : "v-ok") + '">[' + (failing ? v.tag : "PASS") +
+        ']</span> <span class="console-muted">test ' + i + "/" + total +
+        (failing ? " &mdash; " + v.label.toLowerCase() : " &mdash; ok") + "</span>"
+      );
+      barLine.innerHTML = progressBar(i / total, failing ? v.cls : "v-ok");
+      consoleEl.scrollTop = consoleEl.scrollHeight;
+
+      if (i < stop) {
+        setTimeout(step, 90 + Math.random() * 80);
+      } else {
+        setTimeout(() => finishVerdict(v, status, data, total, failed), 240);
+      }
+    };
+    setTimeout(step, 120);
+  }
+
+  function finishVerdict(v, status, data, total, failed) {
+    printLine("", "");
+    const line = printLine("&gt;&gt;&gt; " + v.label, "verdict-line blink " + v.cls);
+    printLine('<span class="console-muted">[' + v.tag + "] " + v.note + "</span>");
+
+    if (!v.noRun && total > 0) {
+      if (v.pass) {
+        printLine('<span class="console-muted">passed ' + total + "/" + total + " tests &middot; exit code 0</span>");
+      } else if (failed > 0) {
+        printLine(
+          '<span class="console-muted">stopped at test </span><span class="' + v.cls +
+          '">' + failed + "/" + total + '</span><span class="console-muted"> &middot; exit code 1</span>'
+        );
+      }
+    }
+
+    if (status === "WRONG ANSWER" || status === "PRESENTATION ERROR") {
+      const grid = document.createElement("div");
+      grid.className = "diff-grid";
+      grid.innerHTML =
+        '<div class="diff-box got"><h5>// your output</h5><pre>' +
+        escapeHtml(data.user_output || "") +
+        '</pre></div>' +
+        '<div class="diff-box want"><h5>// expected output</h5><pre>' +
+        escapeHtml(data.expected_output || "") +
+        "</pre></div>";
+      consoleEl.appendChild(grid);
+      detailsEl.className = "btn";
+      detailsEl.textContent = "diff --full";
+    }
+
+    consoleEl.scrollTop = consoleEl.scrollHeight;
+
+    if (reduceMotion) return;
+
+    const flashClass = v.pass ? "flash-ok" : "flash-err";
+    consoleEl.classList.remove("flash-ok", "flash-err");
+    void consoleEl.offsetWidth;
+    consoleEl.classList.add(flashClass);
+
+    if (v.pass) fireConfetti();
+  }
+
+  function submitCode() {
+    const code = editor.getValue();
+    const language = document.getElementById("language-select").value;
+    const problem = document.getElementById("problemH1").textContent.trim();
+
+    const overlay = document.getElementById("loading-overlay");
+    const submitBtn = document.getElementById("submit-btn");
+    overlay.hidden = false;
+    submitBtn.disabled = true;
+
+    fetch("/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, language, problem }),
+    })
+      .then((r) => r.json())
+      .then((data) => renderVerdict(data))
+      .catch((err) => {
+        renderVerdict({ status: "INTERNAL ERROR" });
+        console.error(err);
+      })
+      .finally(() => {
+        submitBtn.disabled = false;
+        overlay.hidden = true;
+      });
+  }
+
+  function fireConfetti() {
+    const colors = ["#33ff99", "#f5b027", "#4fc3ff", "#c08bff", "#ffffff"];
+    const count = 34;
+    const vh = window.innerHeight;
+
+    for (let i = 0; i < count; i++) {
+      const c = document.createElement("div");
+      c.className = "confetti";
+      c.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+      if (Math.random() < 0.5) c.style.borderRadius = "50%";
+
+      const side = Math.random() < 0.5 ? "left" : "right";
+      c.style.top = Math.random() * vh * 0.8 + vh * 0.1 + "px";
+      c.style[side] = "0px";
+      document.body.appendChild(c);
+
+      const dx = (side === "left" ? 1 : -1) * (60 + Math.random() * 180);
+      const dy = 120 + Math.random() * 320;
+      const dur = 2400 + Math.random() * 1400;
+
+      c.animate(
+        [
+          { transform: "translate(0,0) rotate(0deg)", opacity: 1 },
+          {
+            transform: "translate(" + dx + "px," + dy + "px) rotate(" + (Math.random() * 720 - 360) + "deg)",
+            opacity: 0,
+          },
+        ],
+        { duration: dur, easing: "ease-out", fill: "forwards" }
+      );
+      setTimeout(() => c.remove(), dur);
+    }
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      if (!document.getElementById("submit-btn").disabled) submitCode();
+    }
+  });
+</script>
+{% endblock %}
