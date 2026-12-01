@@ -619,14 +619,14 @@ select.input {
   animation: blink 1s steps(1) infinite;
 }
 
-.v-ok   { color: var(--green); text-shadow: 0 0 12px rgba(51, 255, 153, 0.5); }
-.v-wa   { color: var(--red); }
-.v-pe   { color: var(--amber); }
-.v-ce   { color: #ff8a80; }
-.v-re   { color: #ff9f66; }
-.v-tle  { color: var(--blue); }
-.v-mle  { color: var(--purple); }
-.v-int  { color: var(--muted); }
+.v-ok   { color: #33ff99; text-shadow: 0 0 12px rgba(51, 255, 153, 0.5); }  /* phosphor green */
+.v-pe   { color: #9ede3a; }  /* lime green (distinct from accept) */
+.v-wa   { color: #ff4d4d; }  /* red */
+.v-ce   { color: #ff5fd0; }  /* magenta */
+.v-re   { color: #ff9f3b; }  /* orange */
+.v-tle  { color: #4fc3ff; }  /* cyan */
+.v-mle  { color: #c08bff; }  /* purple */
+.v-int  { color: #8fa3b0; }  /* slate gray */
 
 /* diff de saidas */
 .diff-grid {
